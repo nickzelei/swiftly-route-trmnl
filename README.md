@@ -178,9 +178,17 @@ In the TRMNL dashboard, fill in the plugin form fields:
 
 | Field | Example |
 |---|---|
+| Swiftly API Base URL | `https://api.goswift.ly` (the default; change it only to use a proxy) |
 | Swiftly API Key | your key from step 2 |
 | Agency | `sfbay-ferry` |
 | Route | `19417` |
+
+To keep your Swiftly key off TRMNL's servers, set the base URL to a proxy you
+run (no trailing slash) and put a key of your own in the API Key field. TRMNL
+sends that key to the proxy as the raw `Authorization` header; the proxy
+checks it and swaps in the real Swiftly key. It needs to forward `GET`
+requests for `/real-time/<agency>/gtfs-rt-trip-updates`, `/info/<agency>` and
+`/info/<agency>/routes`, query strings included.
 
 ## Layouts
 

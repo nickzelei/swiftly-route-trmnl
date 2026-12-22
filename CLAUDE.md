@@ -224,6 +224,10 @@ list at `usetrmnl.com/api/models`) have not been checked.
 - Swiftly endpoints all support `format=json`; the code never parses protobuf.
 - Swiftly auth is an `Authorization: <api-key>` header (raw key, no scheme).
   Keys are account-scoped to specific agencies.
+- The `swiftly_base_url` form field lets an install poll through a proxy that
+  holds the real Swiftly key. The default is in `polling_url`'s Liquid
+  (`| default:`) as well as the field's `default:`, because TRMNL doesn't
+  document whether installs that predate a field receive its default.
 - There's no caching layer in front of Swiftly (the old Worker had one) —
   each poll cycle costs three Swiftly calls per installed plugin instance.
   Fine at the default 15-minute `refresh_interval`; revisit if Swiftly ever

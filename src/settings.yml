@@ -7,9 +7,9 @@ polling_verb: get
 framework_version: latest
 serverless_language: node
 polling_url: |-
-  https://api.goswift.ly/real-time/{{ agency }}/gtfs-rt-trip-updates?format=json
-  https://api.goswift.ly/info/{{ agency }}?format=json
-  https://api.goswift.ly/info/{{ agency }}/routes?route={{ route }}&verbose=true&format=json
+  {{ swiftly_base_url | default: "https://api.goswift.ly" }}/real-time/{{ agency }}/gtfs-rt-trip-updates?format=json
+  {{ swiftly_base_url | default: "https://api.goswift.ly" }}/info/{{ agency }}?format=json
+  {{ swiftly_base_url | default: "https://api.goswift.ly" }}/info/{{ agency }}/routes?route={{ route }}&verbose=true&format=json
 polling_headers: Authorization={{ swiftly_api_key }}
 polling_body: ''
 id: 310138
@@ -41,6 +41,14 @@ custom_fields:
   category: travel,life
   email_address: nickzelei+trmnl@gmail.com
   github_url: https://github.com/nickzelei/swiftly-route-trmnl
+- keyname: swiftly_base_url
+  field_type: url
+  name: Swiftly API Base URL
+  description: Only change this to send requests through your own proxy. The API key below is sent to this host in the Authorization header. No trailing slash.
+  placeholder: https://api.goswift.ly
+  default: https://api.goswift.ly
+  optional: true
+  group: Route
 - keyname: swiftly_api_key
   field_type: password
   name: Swiftly API Key
