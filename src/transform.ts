@@ -78,7 +78,9 @@ interface VehicleDescriptor {
 
 interface TripUpdate {
   trip: TripDescriptor;
-  stopTimeUpdate: StopTimeUpdate[];
+  // Protobuf JSON omits empty repeated fields, so a trip with no stop updates
+  // (e.g. a canceled one) has no key at all rather than an empty array.
+  stopTimeUpdate?: StopTimeUpdate[];
   vehicle?: VehicleDescriptor;
 }
 
@@ -199,7 +201,7 @@ function buildTrip(
   // Each feed entity is one trip: collect its stops, in feed order, into
   // a single chain the templates render as one row.
   const stops: TripStop[] = [];
-  for (const stopUpdate of tu.stopTimeUpdate) {
+  for (const stopUpdate of tu.stopTimeUpdate ?? []) {
     // Prefer the arrival time; the ferry feed often carries only a
     // departure time (e.g. at origin gates), so fall back to that.
     const epoch = stopUpdate.arrival?.time ?? stopUpdate.departure?.time;
