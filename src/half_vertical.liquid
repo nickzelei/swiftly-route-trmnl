@@ -24,6 +24,12 @@
     {% for sec in sections limit: 2 %}
       <div class="flex flex--col gap--small w--full">
         <span class="title">{{ sec.title }}</span>
+        {% if sec.canceled.size > 0 %}
+          <div class="flex flex--row flex--left gap--small">
+            <span class="label label--small label--inverted">Canceled</span>
+            <span class="label label--small">{% for time in sec.canceled limit: 3 %}{% unless forloop.first %}, {% endunless %}{{ time }}{% endfor %}{% if sec.canceled.size > 3 %} +{{ sec.canceled.size | minus: 3 }} more{% endif %}</span>
+          </div>
+        {% endif %}
 
         {% if sec.trips.size > 0 %}
           {% for trip in sec.trips limit: 2 %}

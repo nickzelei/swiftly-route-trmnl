@@ -15,7 +15,15 @@
   <div class="columns portrait:flex--col portrait:gap--large">
     {% for sec in sections limit: 2 %}
       <div class="column gap--xlarge portrait:w--full">
-        <span class="title">{{ sec.title }}</span>
+        <div class="flex flex--col flex--left gap--xsmall">
+          <span class="title">{{ sec.title }}</span>
+          {% if sec.canceled.size > 0 %}
+            <div class="flex flex--row flex--left gap--small">
+              <span class="label label--small label--inverted">Canceled</span>
+              <span class="label label--small">{% for time in sec.canceled limit: 4 %}{% unless forloop.first %}, {% endunless %}{{ time }}{% endfor %}{% if sec.canceled.size > 4 %} +{{ sec.canceled.size | minus: 4 }} more{% endif %}</span>
+            </div>
+          {% endif %}
+        </div>
 
         {% if sec.trips.size > 0 %}
           <div class="flex flex--col gap--xlarge" data-overflow="true" data-overflow-counter="true">

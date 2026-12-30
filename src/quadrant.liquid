@@ -18,11 +18,24 @@
             <div class="content">
               <span class="label label--small" data-clamp="1">{% for stop in trip.stops %}{% unless forloop.first %} &rarr; {% endunless %}{{ stop.name }}{% endfor %}</span>
               <span class="value value--small value--tnums" data-value-fit="true">{% for stop in trip.stops %}{% unless forloop.first %} &rarr; {% endunless %}{{ stop.time }}{% endfor %}</span>
-              <span class="label label--small">{{ trip.vehicle }}</span>
+              {% comment %} screen--md has no room for both lines; cancellations win. {% endcomment %}
+              <span class="label label--small{% if sec.canceled.size > 0 %} hidden lg:block{% endif %}">{{ trip.vehicle }}</span>
+              {% if sec.canceled.size > 0 %}
+                <div class="flex flex--row flex--left gap--small">
+                  <span class="label label--small label--inverted">Canceled</span>
+                  <span class="label label--small">{% for time in sec.canceled limit: 2 %}{% unless forloop.first %}, {% endunless %}{{ time }}{% endfor %}{% if sec.canceled.size > 2 %} +{{ sec.canceled.size | minus: 2 }} more{% endif %}</span>
+                </div>
+              {% endif %}
             </div>
           </div>
         {% else %}
           <span class="label">No upcoming sailings</span>
+          {% if sec.canceled.size > 0 %}
+            <div class="flex flex--row flex--left gap--small">
+              <span class="label label--small label--inverted">Canceled</span>
+              <span class="label label--small">{% for time in sec.canceled limit: 2 %}{% unless forloop.first %}, {% endunless %}{{ time }}{% endfor %}{% if sec.canceled.size > 2 %} +{{ sec.canceled.size | minus: 2 }} more{% endif %}</span>
+            </div>
+          {% endif %}
         {% endif %}
       </div>
     {% endfor %}

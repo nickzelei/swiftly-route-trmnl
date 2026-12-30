@@ -37,6 +37,8 @@ interface Section {
   title: string;
   direction_id: string;
   trips: Trip[];
+  // Scheduled departure times of canceled sailings still ahead, soonest first.
+  canceled: string[];
 }
 
 // The plugin's install-time form field values (src/settings.yml
@@ -70,6 +72,11 @@ interface StopTimeUpdate {
 interface TripDescriptor {
   routeId?: string;
   directionId?: number;
+  // Scheduled start of the trip in agency-local time: YYYYMMDD and HH:MM:SS.
+  // GTFS hours run past 24 for sailings after midnight on the same service day.
+  startDate?: string;
+  startTime?: string;
+  scheduleRelationship?: string;
 }
 
 interface VehicleDescriptor {
@@ -90,7 +97,8 @@ interface FeedEntity {
 
 interface TripUpdatesFeed {
   header: FeedHeader;
-  entity: FeedEntity[];
+  // Omitted, not empty, when nothing is running (see stopTimeUpdate).
+  entity?: FeedEntity[];
 }
 
 interface SwiftlyResponse<T> {
@@ -182,7 +190,7 @@ function buildStopNames(directions: RouteDirection[]): Map<string, string> {
 }
 
 // Parse one feed entity into a Trip plus the direction it belongs to.
-// Returns null when the entity is for another route, has no timed stops,
+// Returns null when the entity is for another route, is canceled, has no timed stops,
 // or its origin departure has already passed (no longer catchable).
 function buildTrip(
   entity: FeedEntity,
@@ -192,7 +200,7 @@ function buildTrip(
   tz: string,
 ): { directionId: string; trip: Trip } | null {
   const tu = entity.tripUpdate;
-  if (!tu) return null;
+  if (!tu || tu.trip.scheduleRelationship === "CANCELED") return null;
   if (tu.trip.routeId !== routeId || tu.trip.directionId === undefined) return null;
 
   const directionId = String(tu.trip.directionId);
@@ -220,6 +228,47 @@ function buildTrip(
   return { directionId, trip: { vehicle: vehicleId, stops } };
 }
 
+// Agency-local wall-clock time encoded as if it were UTC, so it can be compared
+// with a trip's scheduled start without resolving timezone offsets.
+function localWallClock(epochMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+    hour: "numeric",
+    minute: "numeric",
+  }).formatToParts(epochMs);
+  const get = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  return Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+}
+
+// Scheduled departures of one direction's canceled trips that haven't passed
+// yet. Canceled trips carry no stop times, only their scheduled start.
+function buildCanceled(
+  entities: FeedEntity[],
+  routeId: string,
+  directionId: string,
+  now: number,
+  tz: string,
+): string[] {
+  const localNow = localWallClock(now * 1000, tz);
+  const starts = new Set<number>();
+  for (const { tripUpdate } of entities) {
+    const trip = tripUpdate?.trip;
+    if (trip?.scheduleRelationship !== "CANCELED") continue;
+    if (trip.routeId !== routeId || String(trip.directionId) !== directionId) continue;
+    const date = /^(\d{4})(\d{2})(\d{2})$/.exec(trip.startDate ?? "");
+    const time = /^(\d{1,2}):(\d{2})/.exec(trip.startTime ?? "");
+    if (!date || !time) continue;
+    // Date.UTC rolls hours past 24 over into the next day.
+    const start = Date.UTC(+date[1], +date[2] - 1, +date[3], +time[1], +time[2]);
+    if (start >= localNow) starts.add(start);
+  }
+  return [...starts].sort((a, b) => a - b).map((start) => clockTime(start, "UTC"));
+}
+
 // Bucket feed entities by direction, sort each bucket by next-departure,
 // and emit one section per direction in the route info's direction order.
 function buildSections(
@@ -233,7 +282,8 @@ function buildSections(
   const byDirection = new Map<string, Trip[]>();
   for (const direction of directions) byDirection.set(direction.id, []);
 
-  for (const entity of feed.entity) {
+  const entities = feed.entity ?? [];
+  for (const entity of entities) {
     const parsed = buildTrip(entity, routeId, stopNames, now, tz);
     if (!parsed) continue;
     const bucket = byDirection.get(parsed.directionId);
@@ -248,6 +298,7 @@ function buildSections(
       title: direction.title || `Direction ${direction.id}`,
       direction_id: direction.id,
       trips,
+      canceled: buildCanceled(entities, routeId, direction.id, now, tz),
     };
   });
 }
@@ -283,7 +334,7 @@ async function run(input: TransformInput): Promise<SuccessOutput | ErrorOutput> 
   const agencyData = input.IDX_1;
   const routeData = input.IDX_2;
 
-  if (!feed?.header || !Array.isArray(feed.entity)) {
+  if (!feed?.header || (feed.entity !== undefined && !Array.isArray(feed.entity))) {
     return {
       error: "Swiftly trip updates unavailable",
       detail: "Check the Swiftly API key and agency.",

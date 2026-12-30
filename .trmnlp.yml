@@ -41,6 +41,7 @@ variables:
   sections:
     - title: To Alameda Seaplane Lagoon
       direction_id: "0"
+      canceled: [3:20 PM, 4:35 PM]
       trips:
         - vehicle: Delphinus
           stops:
@@ -60,6 +61,8 @@ variables:
               mins: 54
     - title: To San Francisco Ferry Building Gate F
       direction_id: "1"
+      # More than any template lists, to exercise the "+N more" suffix.
+      canceled: [3:05 PM, 4:20 PM, 4:50 PM, 5:20 PM, 5:50 PM]
       # Four trips here (the max any template's `limit:` allows) so previews
       # actually exercise the busiest case, not just the 2-trip common case.
       trips:

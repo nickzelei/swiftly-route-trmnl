@@ -60,7 +60,8 @@ limit:
             { "name": "San Francisco Ferry Building Gate F", "time": "7:27 PM", "mins": 28 }
           ]
         }
-      ]
+      ],
+      "canceled": ["7:40 PM"]
     }
   ]
 }
@@ -75,7 +76,8 @@ origin departure. A trip is a `vehicle` plus an ordered `stops` chain (origin
 rather than the `mins` countdown — `mins` goes stale between TRMNL's slow
 refreshes, the clock time does not. The trip lists are already sorted
 soonest-first and capped with `limit:` in the template, so no sorting is
-needed there. When `sections` is empty (the transform returns `error` for a
+needed there. `canceled` lists the scheduled departure times of canceled
+sailings that are still ahead, shown as one line under the heading. When `sections` is empty (the transform returns `error` for a
 missing/invalid input, e.g. a bad route id or a rejected API key), the
 templates render that message instead.
 
